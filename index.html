@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Interactivo: Renta Básica para las Artes (RBA-E)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals & Sage -->
+    <!-- Application Structure Plan: The SPA uses a thematic, four-section structure navigated by a sticky top menu: 1. El Problema (Precariedad data chart), 2. La Evidencia (Interactive tabs for Ireland/USA/Germany), 3. La Propuesta (Pilot 6.000 details with Donut/Bar charts & timeline), 4. El Debate (Interactive Q&A accordion). This structure is chosen over a linear report because it allows users to jump directly to their area of interest (e.g., the proposal, the critiques) and interactively explore complex arguments, which is the core goal of the "Source Report." -->
+    <!-- Visualization & Content Choices: 
+        - Precariedad (46.9% < 8k): Goal: Compare. Viz: Horizontal Bar Chart (Chart.js) for clarity.
+        - Evidencia Internacional: Goal: Organize/Inform. Viz: JS-powered Tabs (HTML/CSS) to switch content.
+        - Pilot Funding (70/20/10): Goal: Compare (Composition). Viz: Donut Chart (Chart.js).
+        - Pilot Distribution (1700/3700/600): Goal: Compare (Composition). Viz: Donut Chart (Chart.js).
+        - Pilot RCT (4k/2k): Goal: Compare. Viz: Bar Chart (Chart.js).
+        - Calendario: Goal: Organize. Viz: HTML/CSS Timeline (NO SVG/Mermaid).
+        - Q&A (Critiques/Rebuttals): Goal: Organize. Viz: Interactive JS-powered accordion (NO SVG/Mermaid).
+        - All choices support the interactive, multi-faceted exploration goal.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7; /* Warm Off-White */
+            color: #5C5A52; /* Medium Warm Gray */
+        }
+        h1, h2, h3 {
+            color: #3D3B30; /* Dark Warm Gray */
+            font-weight: 700;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            margin: 1.5rem auto;
+            max-height: 400px;
+        }
+        .chart-container-donut {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 250px;
+            margin: 1rem auto;
+            max-height: 300px;
+        }
+        .nav-btn {
+            @apply px-4 py-2 rounded-md text-sm font-semibold transition-colors duration-200;
+            color: #5C5A52;
+        }
+        .nav-btn:hover, .nav-btn-active {
+            background-color: #A67B5B; /* Warm Tan Accent */
+            color: #FFFFFF;
+        }
+        .tab-btn {
+            @apply px-4 py-2 rounded-t-lg text-lg font-semibold transition-colors duration-200 border-b-4;
+            border-color: transparent;
+        }
+        .tab-btn-active {
+            border-color: #A67B5B; /* Warm Tan Accent */
+            color: #3D3B30;
+        }
+        .question {
+            @apply flex justify-between items-center w-full text-left p-5 mt-4 rounded-lg shadow-sm font-semibold text-lg cursor-pointer;
+            background-color: #FFFFFF;
+            color: #3D3B30;
+            border: 1px solid #EAE8E1;
+        }
+        .question:hover {
+            background-color: #F7F5F2;
+        }
+        .answer {
+            @apply p-5 pb-5 mt-0 rounded-b-lg border border-t-0;
+            background-color: #FFFFFF;
+            border-color: #EAE8E1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation -->
+    <header class="sticky top-0 z-50 bg-white shadow-md">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <h1 class="text-xl font-bold">Análisis RBA-E</h1>
+                <div class="flex space-x-2">
+                    <button class="nav-btn nav-btn-active" data-target="#problema">El Problema</button>
+                    <button class="nav-btn" data-target="#evidencia">La Evidencia</button>
+                    <button class="nav-btn" data-target="#propuesta">La Propuesta</button>
+                    <button class="nav-btn" data-target="#debate">El Debate</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- Sección 1: El Problema -->
+        <section id="problema" class="py-16">
+            <h2 class="text-4xl font-bold text-center mb-4">El Problema: La Radiografía de la Precariedad</h2>
+            <p class="text-xl text-center max-w-3xl mx-auto mb-12">
+                La propuesta de la Renta Básica para las Artes no nace de la teoría, sino de una crisis material y estructural. El sistema actual subpaga crónicamente un trabajo de alto valor social, generando una "censura invisible": la precariedad. Los datos del sector en España son la justificación de la urgencia.
+            </p>
+            <div class="bg-white p-6 rounded-lg shadow-xl border border-gray-200">
+                <h3 class="text-2xl font-bold text-center mb-6">Distribución de Ingresos Anuales de Artistas en España</h3>
+                <p class="text-center mb-6">Más del 60% de los artistas vive por debajo del Salario Mínimo Interprofesional (SMI), y casi la mitad (46,9%) no alcanza ni la mitad del SMI.</p>
+                <div class="chart-container" style="height: 400px; max-height: 500px;">
+                    <canvas id="precariedadChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 2: La Evidencia -->
+        <section id="evidencia" class="py-16 bg-[#F7F5F2] rounded-lg">
+            <h2 class="text-4xl font-bold text-center mb-4">La Evidencia: Pilotos Internacionales</h2>
+            <p class="text-xl text-center max-w-3xl mx-auto mb-12">
+                La RBA no es una utopía. Es una política pública testada con éxito. Diferentes modelos en el mundo han demostrado que un ingreso incondicional no desincentiva el trabajo, sino que lo potencia, mejorando la productividad creativa, la salud mental y la estabilidad del sector.
+            </p>
+            
+            <div class="w-full">
+                <!-- Pestañas de Navegación -->
+                <div class="flex justify-center border-b-2 border-gray-200 mb-8">
+                    <button class="tab-btn tab-btn-active" data-target="irlanda">Irlanda (BIA)</button>
+                    <button class="tab-btn" data-target="usa">EE.UU. (CRNY)</button>
+                    <button class="tab-btn" data-target="alemania">Alemania (IBU)</button>
+                </div>
+
+                <!-- Contenido de las Pestañas -->
+                <div class="bg-white p-6 md:p-10 rounded-lg shadow-xl border border-gray-200">
+                    
+                    <!-- Irlanda -->
+                    <div id="irlanda" class="tab-content space-y-4">
+                        <h3 class="text-3xl font-bold text-[#81A094]">Irlanda: Basic Income for the Arts (BIA)</h3>
+                        <p class="text-lg">El piloto más ambicioso (2.000 artistas recibiendo 325€ semanales) se ha convertido en política permanente en 2025. Los resultados del informe de impacto (2024) son incontestables.</p>
+                        <div class="grid md:grid-cols-3 gap-6 pt-4">
+                            <div class="p-6 bg-gray-50 rounded-lg border">
+                                <div class="text-4xl font-bold text-[#81A094]">-16 pp</div>
+                                <p class="font-semibold mt-2">Menos Ansiedad</p>
+                                <p class="text-sm">Reducción en los niveles de ansiedad reportados frente al grupo de control.</p>
+                            </div>
+                            <div class="p-6 bg-gray-50 rounded-lg border">
+                                <div class="text-4xl font-bold text-[#81A094]">+19%</div>
+                                <p class="font-semibold mt-2">Más Tiempo para el Arte</p>
+                                <p class="text-sm">Aumento del tiempo dedicado a la práctica creativa (datos de Creatives Rebuild NY, también citados en tu contexto).</p>
+                            </div>
+                            <div class="p-6 bg-gray-50 rounded-lg border">
+                                <div class="text-4xl font-bold text-[#81A094]">POLÍTICA</div>
+                                <p class="font-semibold mt-2">Permanente en 2025</p>
+                                <p class="text-sm">El éxito llevó al gobierno a consolidar y ampliar el programa.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- USA -->
+                    <div id="usa" class="tab-content hidden space-y-4">
+                        <h3 class="text-3xl font-bold text-[#A67B5B]">EE.UU.: Creatives Rebuild New York (CRNY)</h3>
+                        <p class="text-lg">Este programa distribuyó pagos garantizados a 2.400 artistas en Nueva York. El estudio de impacto encontró resultados similares a los de Irlanda, centrándose en el bienestar y la estabilidad.</p>
+                        <ul class="list-disc list-inside text-lg space-y-2 pt-4">
+                            <li>Permitió a los artistas enfocar más tiempo en su trabajo creativo.</li>
+                            <li>Ayudó a abordar desigualdades estructurales en comunidades marginadas.</li>
+                            <li>Los participantes reportaron una notable mejora en su bienestar mental y estabilidad financiera, reduciendo la necesidad de múltiples empleos no-artísticos.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Alemania -->
+                    <div id="alemania" class="tab-content hidden space-y-4">
+                        <h3 class="text-3xl font-bold text-[#3D3B30]">Alemania: Piloto de Ingreso Básico Universal (IBU)</h3>
+                        <p class="text-lg">Aunque no fue un programa exclusivo para artes (RBA), el piloto alemán de IBU incluyó a artistas entre sus participantes. Los resultados son extrapolables y refuerzan la tesis.</p>
+                        <ul class="list-disc list-inside text-lg space-y-2 pt-4">
+                            <li>Se demostró un **aumento de la productividad** y una mayor participación en proyectos innovadores y a largo plazo.</li>
+                            <li>La incondicionalidad del ingreso no desincentivó el trabajo, sino que fomentó la **asunción de riesgos creativos** y el emprendimiento.</li>
+                            <li>Se reportaron mejoras significativas en la salud y el bienestar general.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section
+
+        <!-- Sección 3: La Propuesta -->
+        <section id="propuesta" class="py-16">
+            <h2 class="text-4xl font-bold text-center mb-4">La Propuesta: Piloto RBA-E (Versión 6.000)</h2>
+            <p class="text-xl text-center max-w-3xl mx-auto mb-12">
+                Basándonos en la evidencia y adaptándonos a la escala de España, proponemos un piloto robusto, de gobernanza multinivel y con evaluación científica rigurosa (RCT). Esta es una propuesta viable para probar la RBA como una política de estado.
+            </p>
+
+            <div class="bg-white p-6 md:p-10 rounded-lg shadow-xl border border-gray-200">
+                
+                <div class="grid md:grid-cols-3 gap-6 text-center mb-12">
+                    <div class="p-6 bg-[#F7F5F2] rounded-lg">
+                        <div class="text-5xl font-bold text-[#A67B5B]">6.000</div>
+                        <p class="font-semibold mt-2">Artistas y Creadores</p>
+                    </div>
+                    <div class="p-6 bg-[#F7F5F2] rounded-lg">
+                        <div class="text-5xl font-bold text-[#A67B5B]">1.200€</div>
+                        <p class="font-semibold mt-2">Asignación Mensual (rango 1.2k-1.3k)</p>
+                    </div>
+                    <div class="p-6 bg-[#F7F5F2] rounded-lg">
+                        <div class="text-5xl font-bold text-[#A67B5B]">36</div>
+                        <p class="font-semibold mt-2">Meses de Duración (24-36)</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <!-- Columna 1: Gobernanza, Elegibilidad, Coste -->
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-3">Gobernanza y Cofinanciación</h3>
+                            <p class="mb-4">Un Consorcio multinivel para asegurar la capilaridad y la co-responsabilidad.</p>
+                            <div class="chart-container-donut">
+                                <canvas id="cofinanciacionChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-2xl font-bold mb-3">Distribución de Plazas</h3>
+                            <p class="mb-4">Un reparto que combina cobertura nacional, proporcionalidad y un test específico en grandes ciudades.</p>
+                            <div class="chart-container-donut">
+                                <canvas id="distribucionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna 2: Evaluación y Calendario -->
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-3">Diseño de Evaluación (RCT 2:1)</h3>
+                            <p class="mb-4">Un Ensayo Controlado Aleatorizado (RCT) es la garantía científica de que mediremos el impacto real, sin sesgos.</p>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="rctChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-2xl font-bold mb-3">Calendario Express</h3>
+                            <ul class="space-y-4 relative pl-5 border-l-2 border-[#A67B5B] ml-3">
+                                <li class="mb-4">
+                                    <div class="absolute w-4 h-4 bg-[#A67B5B] rounded-full -left-2.5"></div>
+                                    <h4 class="font-semibold text-lg">H1 2026: Diseño</h4>
+                                    <p>Diseño normativo y creación del Consorcio. Adhesión de CCAA/Ciudades.</p>
+                                </li>
+                                <li class="mb-4">
+                                    <div class="absolute w-4 h-4 bg-[#A67B5B] rounded-full -left-2.5"></div>
+                                    <h4 class="font-semibold text-lg">H2 2026: Selección</h4>
+                                    <p>Call, acreditación, sorteo público auditado y toma de datos (línea base).</p>
+                                </li>
+                                <li class="mb-4">
+                                    <div class="absolute w-4 h-4 bg-[#A67B5B] rounded-full -left-2.5"></div>
+                                    <h4 class="font-semibold text-lg">2027-2029: Ejecución</h4>
+                                    <p>Ejecución del piloto (24-36 meses) con cortes trimestrales de datos.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 4: El Debate -->
+        <section id="debate" class="py-16 bg-[#F7F5F2] rounded-lg">
+            <h2 class="text-4xl font-bold text-center mb-4">El Debate: Críticas y Argumentos</h2>
+            <p class="text-xl text-center max-w-3xl mx-auto mb-12">
+                Una propuesta transformadora genera inevitablemente preguntas y críticas. Es fundamental anticiparlas y responder con datos y argumentos sólidos, alejándonos de la demagogia y centrándonos en el diseño de la política pública.
+            </p>
+
+            <div class="max-w-4xl mx-auto" id="accordion-container">
+                
+                <!-- Q1 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 1: "Hay otras prioridades (ancianos, sanidad...)" (R. Olivares)</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p class="mb-3">La enumeración de dolores no puede usarse para callar urgencias. No se trata de "colarse" en una cola de prioridades, sino de **romper la cola** cuestionando un sistema que produce desigualdad.</p>
+                        <p class="mb-3">La RBA es una **política pública que corrige un fallo de mercado**, igual que la sanidad corrige la enfermedad. El arte no compite con el hambre, la complementa. Una sociedad sin pensamiento crítico pierde la empatía necesaria para la justicia social.</p>
+                        <p>No pedimos caridad, pedimos la misma estructura de protección que otras profesiones para un trabajo que ya es un servicio público.</p>
+                    </div>
+                </div>
+                
+                <!-- Q2 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 2: "El arte subvencionado no sería arte... siempre ha sido elitista." (A. Rodriguez)</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p class="mb-3">Este es un mito romántico. El mercado del arte no mide el valor cultural, mide la rentabilidad. Si dependemos solo del mercado, solo sobrevivirá el arte rentable, no el necesario.</p>
+                        <p class="mb-3">Las obras críticas, experimentales o políticamente incómodas son precisamente las que el mercado expulsa. La RBA **no elimina el mercado, corrige su sesgo**. Permite que el arte no comercial coexista con el comercial.</p>
+                        <p>El arte subvencionado no es menos libre; es **más libre** porque no depende de vender su silencio.</p>
+                    </div>
+                </div>
+
+                <!-- Q3 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 3: "¿Y por qué no a artesanos, poetas? ¿Quién decide quién es artista?" (J.A. Latorre)</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p class="mb-3">**La RBA es para todos ellos.** El modelo (como el irlandés) define "artista" en sentido amplio: "cualquier expresión creativa o interpretativa". Incluye artes visuales, teatro, literatura, música, danza, circo, etc.</p>
+                        <p>Y lo más importante: **nadie "decide" el mérito**. El piloto RBA-E propuesto elimina el clientelismo. La selección se basa en:
+                            1. **Acreditación Técnica:** Demostrar actividad profesional reciente (no una evaluación de "calidad").
+                            2. **Sorteo Público Auditado:** Entre todos los que cumplen el criterio técnico, se realiza un sorteo aleatorio (RCT). Es el método más justo y científicamente riguroso.</p>
+                    </div>
+                </div>
+
+                <!-- Q4 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 4: "Es un parche. Mejor luchar por la Renta Básica Universal (RBU)." (P. España)</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p class="mb-3">La RBA no excluye la RBU; la **anticipa y acelera**. Históricamente, las grandes reformas sociales (Seguridad Social, desempleo) nacieron como políticas sectoriales.</p>
+                        <p class="mb-3">El sector artístico, por su extrema precariedad e intermitencia, es el **laboratorio económico y social perfecto** para testar un modelo de ingresos incondicionales. La RBA-E (Piloto 6.000) está diseñada como un Ensayo Controlado Aleatorizado (RCT) para **generar la evidencia científica** necesaria que demuestre al resto de la sociedad que el ingreso incondicional funciona, allanando el camino para la RBU.</p>
+                    </div>
+                </div>
+
+                <!-- Q5 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 5: "Esto es un privilegio para pijos que viven de sus padres."</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p class="mb-3">Este argumento confunde la realidad. Hoy, **la única Renta Básica real que existe en el arte es la de los padres**. El privilegio de clase es lo que permite a alguien asumir el riesgo creativo sin miedo a la pobreza. Esto crea un arte endogámico y expulsa al talento de clase trabajadora.</p>
+                        <p>La RBA-E es una **herramienta de justicia de clase**: **iguala el campo de juego** y garantiza que la capacidad de crear no dependa de la cuenta bancaria familiar, sino de la dedicación profesional.</p>
+                    </div>
+                </div>
+
+                <!-- Q6 -->
+                <div class="accordion-item">
+                    <div class="question">
+                        <span>Crítica 6: "¿Se puede aprobar esto sin nuevos Presupuestos Generales?"</span>
+                        <span class="icon text-2xl font-light">+</span>
+                    </div>
+                    <div class="answer hidden">
+                        <p>**Sí, es políticamente viable.** Aunque la aprobación de unos nuevos PGE es la vía más limpia, un piloto de esta envergadura (86-94 M€/año) no depende exclusivamente de ello. Puede vehicularse a través de:</p>
+                        <ul class="list-disc list-inside space-y-2 mt-2">
+                            <li>Un **Real Decreto-Ley** por la urgencia de la situación del sector.</li>
+                            <li>Una **dotación específica** dentro de los presupuestos actuales del Ministerio.</li>
+                            <li>La reasignación de **Fondos Europeos** destinados a la resiliencia, la cohesión social y la economía cultural, que a menudo tienen partidas de ejecución flexibles.</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center py-10 border-t border-[#EAE8E1] mt-16">
+        <p class="text-sm text-[#5C5A52]">Aplicación Interactiva de la Propuesta RBA-E · 2025</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Label Wrapping & Tooltip Callbacks (Chart.js) ---
+            
+            function wrapLabel(str, maxWidth) {
+                if (typeof str !== 'string') return str;
+                const words = str.split(' ');
+                let lines = [];
+                let currentLine = '';
+                for (const word of words) {
+                    if ((currentLine + ' ' + word).length > maxWidth) {
+                        lines.push(currentLine);
+                        currentLine = word;
+                    } else {
+                        currentLine = currentLine ? currentLine + ' ' + word : word;
+                    }
+                }
+                if (currentLine) lines.push(currentLine);
+                return lines;
+            }
+
+            const tooltipTitleCallback = (tooltipItems) => {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) return label.join(' ');
+                return label;
+            };
+
+            const chartColors = {
+                accent1: '#A67B5B', // Warm Tan
+                accent2: '#81A094', // Sage Green
+                accent3: '#BDBAAB', // Muted Gray
+                accent4: '#E6A157', // Muted Orange
+                accent5: '#5C5A52', // Medium Warm Gray
+                text: '#3D3B30'
+            };
+            
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = chartColors.text;
+
+            // --- 1. Precariedad Chart (Horizontal Bar) ---
+            const precariedadCtx = document.getElementById('precariedadChart').getContext('2d');
+            new Chart(precariedadCtx, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        '< 8.000 € (Menos de 1/2 SMI)',
+                        '8.000 - 10.000 €',
+                        '10.000 - 20.000 €',
+                        '20.000 - 30.000 €',
+                        '30.000 - 40.000 €'
+                    ],
+                    datasets: [{
+                        label: '% de Artistas',
+                        data: [46.9, 13.4, 18.4, 12.1, 5.3],
+                        backgroundColor: [
+                            '#d9534f', // Fuerte rojo para el más precario
+                            '#E6A157',
+                            '#BDBAAB',
+                            '#81A094',
+                            '#A67B5B'
+                        ],
+                        borderWidth: 1,
+                        borderColor: '#FDFBF7'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: { title: tooltipTitleCallback }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Porcentaje (%)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- 2. Cofinanciación Chart (Donut) ---
+            const cofinanciacionCtx = document.getElementById('cofinanciacionChart').getContext('2d');
+            new Chart(cofinanciacionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Estado (70%)', 'CCAA (20%)', 'Ayuntamientos (10%)'],
+                    datasets: [{
+                        data: [70, 20, 10],
+                        backgroundColor: [chartColors.accent1, chartColors.accent2, chartColors.accent3]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { title: tooltipTitleCallback } }
+                    }
+                }
+            });
+
+            // --- 3. Distribución Chart (Donut) ---
+            const distribucionCtx = document.getElementById('distribucionChart').getContext('2d');
+            new Chart(distribucionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Bolsa Proporcional (≈3.700)', 'Mínimo CCAA (1.700)', 'Anillo Municipal (600)'],
+                    datasets: [{
+                        data: [3700, 1700, 600],
+                        backgroundColor: [chartColors.accent1, chartColors.accent2, chartColors.accent3]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { title: tooltipTitleCallback } }
+                    }
+                }
+            });
+
+            // --- 4. RCT Chart (Bar) ---
+            const rctCtx = document.getElementById('rctChart').getContext('2d');
+            new Chart(rctCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Grupo Tratamiento (Recibe RBA)', 'Grupo Control (Lista de espera)'],
+                    datasets: [{
+                        label: 'Nº de Participantes',
+                        data: [4000, 2000],
+                        backgroundColor: [chartColors.accent2, chartColors.accent3],
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { title: tooltipTitleCallback } }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Nº de Participantes'
+                            }
+                        }
+                    }
+                }
+            });
+
+
+            // --- INTERACTIVITY ---
+
+            // --- 1. Sticky Nav Scroll ---
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const sections = document.querySelectorAll('section');
+            const nav = document.querySelector('nav');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: `-${nav.offsetHeight}px 0px 0px 0px`,
+                threshold: 0.3
+            };
+
+            const sectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const targetId = entry.target.id;
+                        navButtons.forEach(btn => {
+                            btn.classList.toggle('nav-btn-active', btn.dataset.target === `#${targetId}`);
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(sec => sectionObserver.observe(sec));
+
+            navButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.currentTarget.dataset.target;
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - nav.offsetHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+
+            // --- 2. Tabs (Evidencia) ---
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const targetId = e.currentTarget.dataset.target;
+
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+
+                    tabButtons.forEach(b => {
+                        b.classList.remove('tab-btn-active');
+                    });
+
+                    document.getElementById(targetId).classList.remove('hidden');
+                    e.currentTarget.classList.add('tab-btn-active');
+                });
+            });
+
+            // --- 3. Accordion (Debate) ---
+            const questions = document.querySelectorAll('.question');
+
+            questions.forEach(question => {
+                question.addEventListener('click', (e) => {
+                    const answer = e.currentTarget.nextElementSibling;
+                    const icon = e.currentTarget.querySelector('.icon');
+                    
+                    const isHidden = answer.classList.contains('hidden');
+                    
+                    answer.classList.toggle('hidden');
+                    
+                    if (isHidden) {
+                        icon.textContent = '−';
+                        e.currentTarget.style.borderRadius = '0.5rem 0.5rem 0 0';
+                    } else {
+                        icon.textContent = '+';
+                        e.currentTarget.style.borderRadius = '0.5rem';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
